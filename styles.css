@@ -1,0 +1,488 @@
+/* ==========================================================================
+   Variables y estilos base
+   ========================================================================== */
+:root {
+    --bg-top: #071326;
+    --bg-bottom: #112a4a;
+    --card-bg: rgba(15, 32, 58, 0.72);
+    --gold: #f5c96b;
+    --gold-soft: rgba(245, 201, 107, 0.45);
+    --text-main: #f4f7fb;
+    --text-muted: #c8d6e8;
+    --ice-blue: #7fd4ff;
+    --festive-red: #ff5c72;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text-main);
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ==========================================================================
+   Lienzo de efectos y capa de imágenes que caen
+   ========================================================================== */
+#canvas-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+#falling-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* Imágenes interactivas discretas */
+.falling-photo {
+    position: absolute;
+    top: -90px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid var(--gold-soft);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: transform 0.18s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.18s ease;
+    will-change: transform, top, left, opacity, filter;
+}
+
+.falling-photo:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(245, 201, 107, 0.65);
+}
+
+/* Efecto aleatorio: se agranda mucho, se difumina y desaparece */
+.falling-photo.giant-explode {
+    pointer-events: none;
+    z-index: 15;
+    animation: giantBlurOut 0.65s ease-out forwards;
+}
+
+@keyframes giantBlurOut {
+    0% {
+        transform: scale(1.6) rotate(0deg);
+        opacity: 1;
+        filter: blur(0px) brightness(1);
+    }
+
+    45% {
+        transform: scale(3.4) rotate(8deg);
+        opacity: 0.9;
+        filter: blur(3px) brightness(1.35);
+    }
+
+    100% {
+        transform: scale(5.8) rotate(16deg);
+        opacity: 0;
+        filter: blur(18px) brightness(1.8);
+    }
+}
+
+/* ==========================================================================
+   Imágenes permanentes laterales (desbloqueadas a las 10 explosiones)
+   ========================================================================== */
+.side-frame {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: clamp(110px, 16vw, 210px);
+    border-radius: 16px;
+    padding: 6px;
+    background: rgba(15, 32, 58, 0.72);
+    border: 2px solid var(--gold);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 201, 107, 0.35);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+}
+
+.side-frame img {
+    width: 100%;
+    height: clamp(150px, 24vw, 280px);
+    object-fit: cover;
+    border-radius: 11px;
+    display: block;
+}
+
+.side-left {
+    left: clamp(10px, 3vw, 40px);
+}
+
+.side-right {
+    right: clamp(10px, 3vw, 40px);
+}
+
+.side-frame.hidden {
+    display: none;
+}
+
+.side-frame.reveal-left {
+    animation: slideInLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.side-frame.reveal-right {
+    animation: slideInRight 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translate(-80px, -50%) scale(0.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(0, -50%) scale(1);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translate(80px, -50%) scale(0.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(0, -50%) scale(1);
+    }
+}
+
+/* En móviles pequeños las colocamos abajo a los lados para no tapar la tarjeta */
+@media (max-width: 780px) {
+    .side-frame {
+        top: auto;
+        bottom: 14px;
+        transform: none;
+        width: 96px;
+    }
+
+    .side-frame img {
+        height: 112px;
+    }
+
+    .side-frame.reveal-left,
+    .side-frame.reveal-right {
+        animation: fadeUp 0.6s ease-out forwards;
+    }
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Contador discreto de explosiones */
+.counter-badge {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    background: rgba(7, 19, 38, 0.68);
+    border: 1px solid var(--gold-soft);
+    backdrop-filter: blur(8px);
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+}
+
+/* ==========================================================================
+   Tarjeta principal (Glassmorphism)
+   ========================================================================== */
+.card-container {
+    position: relative;
+    z-index: 5;
+    padding: 20px;
+    width: 100%;
+    max-width: 480px;
+}
+
+.postcard {
+    background: var(--card-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--gold-soft);
+    border-radius: 22px;
+    padding: 32px 26px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.tree-wrapper {
+    width: 112px;
+    margin: 0 auto 12px;
+}
+
+.christmas-tree {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.tree-layer {
+    fill: #1f6f50;
+    stroke: #2f946d;
+    stroke-width: 1;
+}
+
+.tree-trunk {
+    fill: #6e4526;
+}
+
+.tree-star {
+    fill: var(--gold);
+    filter: drop-shadow(0 0 6px var(--gold));
+    animation: pulse 2.2s infinite ease-in-out;
+}
+
+.ornament {
+    animation: blink 2.6s infinite ease-in-out;
+}
+
+.orb-gold {
+    fill: var(--gold);
+    animation-delay: 0s;
+}
+
+.orb-red {
+    fill: var(--festive-red);
+    animation-delay: 0.8s;
+}
+
+.orb-blue {
+    fill: var(--ice-blue);
+    animation-delay: 1.5s;
+}
+
+h1 {
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+}
+
+.message {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--text-main);
+    margin-bottom: 14px;
+}
+
+.signature {
+    font-style: italic;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+/* ==========================================================================
+   Botones
+   ========================================================================== */
+.actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background: var(--gold);
+    color: #102038;
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    border-color: var(--gold-soft);
+}
+
+.full-width {
+    width: 100%;
+}
+
+/* ==========================================================================
+   Modales
+   ========================================================================== */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(4, 10, 22, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    width: 100%;
+    max-width: 420px;
+    background: #10223d;
+    border: 1px solid var(--gold-soft);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.modal-center {
+    text-align: center;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.modal-header h2 {
+    font-size: 1.25rem;
+    color: var(--gold);
+}
+
+.btn-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.6rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.form-group {
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.form-group input[type="text"],
+.form-group input[type="url"],
+.form-group textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 201, 107, 0.35);
+    background: rgba(7, 19, 38, 0.85);
+    color: var(--text-main);
+    font-size: 0.95rem;
+}
+
+.form-group input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkbox-group label {
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.qr-hint {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+}
+
+.qr-box {
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 12px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Animaciones
+   ========================================================================== */
+@keyframes pulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+        transform-origin: 60px 24px;
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.12);
+        transform-origin: 60px 24px;
+        opacity: 0.85;
+    }
+}
+
+@keyframes blink {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.45;
+    }
+}

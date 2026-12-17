@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Postal Navideña Interactiva</title>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Librería para generar el código QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+    <!-- Lienzo de fondo para estrellas, nieve y explosiones -->
+    <canvas id="canvas-fx" aria-hidden="true"></canvas>
+
+    <!-- Capa donde caen las imágenes interactivas -->
+    <div id="falling-layer" aria-label="Imágenes interactivas cayendo"></div>
+
+    <!-- Imágenes permanentes laterales (aparecen al llegar a 10 explosiones) -->
+    <aside id="side-left" class="side-frame side-left hidden" aria-hidden="true">
+        <img id="side-img-left" src="ruk1.jpeg" alt="Imagen lateral izquierda" />
+    </aside>
+    <aside id="side-right" class="side-frame side-right hidden" aria-hidden="true">
+        <img id="side-img-right" src="ruk2.jpeg" alt="Imagen lateral derecha" />
+    </aside>
+
+    <!-- Contador discreto de explosiones -->
+    <div id="burst-counter" class="counter-badge" title="Imágenes explotadas">
+        <span>✨</span>
+        <span id="counter-value">0</span>
+    </div>
+
+    <!-- Tarjeta principal -->
+    <main class="card-container">
+        <section class="postcard" aria-labelledby="card-title">
+            <div class="tree-wrapper" aria-hidden="true">
+                <svg viewBox="0 0 120 140" class="christmas-tree">
+                    <polygon points="60,8 64,20 76,20 66,27 70,39 60,31 50,39 54,27 44,20 56,20" class="tree-star" />
+                    <polygon points="60,26 28,68 92,68" class="tree-layer" />
+                    <polygon points="60,48 22,94 98,94" class="tree-layer" />
+                    <polygon points="60,72 16,120 104,120" class="tree-layer" />
+                    <rect x="52" y="120" width="16" height="16" rx="2" class="tree-trunk" />
+                    <circle cx="52" cy="58" r="3.2" class="ornament orb-gold" />
+                    <circle cx="70" cy="62" r="3" class="ornament orb-red" />
+                    <circle cx="44" cy="84" r="3.5" class="ornament orb-blue" />
+                    <circle cx="63" cy="82" r="3.2" class="ornament orb-gold" />
+                    <circle cx="79" cy="88" r="3" class="ornament orb-red" />
+                    <circle cx="36" cy="110" r="3.6" class="ornament orb-red" />
+                    <circle cx="58" cy="108" r="3.4" class="ornament orb-blue" />
+                    <circle cx="84" cy="111" r="3.5" class="ornament orb-gold" />
+                </svg>
+            </div>
+
+            <h1 id="card-title">¡Feliz Navidad!</h1>
+            <p id="card-message" class="message">
+                Que estas fiestas estén llenas de código limpio, cero bugs en producción y muy buenos momentos en clase.
+            </p>
+            <p id="card-signature" class="signature">— De Jose</p>
+
+            <div class="actions">
+                <button id="btn-customize" class="btn btn-secondary" type="button">Personalizar</button>
+                <button id="btn-qr" class="btn btn-primary" type="button">Mostrar QR</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Panel modal: Personalizar -->
+    <div id="modal-customize" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="customize-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="customize-title">Personalizar postal</h2>
+                <button class="btn-close" data-close="modal-customize" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <div class="form-group">
+                <label for="input-title">Título</label>
+                <input id="input-title" type="text" value="¡Feliz Navidad!" />
+            </div>
+
+            <div class="form-group">
+                <label for="input-message">Mensaje</label>
+                <textarea id="input-message"
+                    rows="3">Que estas fiestas estén llenas de código limpio, cero bugs en producción y muy buenos momentos en clase.</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="input-signature">Firma</label>
+                <input id="input-signature" type="text" value="— De Jose" />
+            </div>
+
+            <div class="form-group">
+                <label for="input-snow">Intensidad de nieve: <span id="snow-label">Media</span></label>
+                <input id="input-snow" type="range" min="20" max="140" value="75" />
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input id="toggle-images" type="checkbox" checked />
+                <label for="toggle-images">Activar imágenes cayendo (ruk1, ruk2, ruk3)</label>
+            </div>
+
+            <div class="form-group">
+                <label for="input-upload">Probar con imágenes propias (opcional)</label>
+                <input id="input-upload" type="file" accept="image/*" multiple />
+            </div>
+
+            <button id="btn-apply" class="btn btn-primary full-width" type="button">Aplicar cambios</button>
+        </div>
+    </div>
+
+    <!-- Panel modal: Código QR -->
+    <div id="modal-qr" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+        <div class="modal-content modal-center">
+            <div class="modal-header">
+                <h2 id="qr-title">Código QR para clase</h2>
+                <button class="btn-close" data-close="modal-qr" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <p class="qr-hint">Escanea este código para abrir la postal desde el móvil.</p>
+            <div id="qr-box" class="qr-box"></div>
+
+            <div class="form-group">
+                <label for="input-url">URL del QR</label>
+                <input id="input-url" type="url" placeholder="https://tu-usuario.github.io/tu-repo/" />
+            </div>
+
+            <div class="actions">
+                <button id="btn-refresh-qr" class="btn btn-secondary" type="button">Actualizar QR</button>
+                <button id="btn-download-qr" class="btn btn-primary" type="button">Descargar PNG</button>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

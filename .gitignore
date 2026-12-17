@@ -1,0 +1,28 @@
+# Archivos de sistema operativo (Windows / macOS / Linux)
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Configuración de editores (VS Code, JetBrains, etc.)
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Archivos temporales y copias de seguridad
+*.bak
+*.tmp
+*.swp
+*~
+*.log
+
+# Dependencias o builds (por si más adelante añades Node/npm)
+node_modules/
+dist/
+build/
+
+# Variables de entorno y claves (buena práctica de seguridad)
+.env
+.env.local
+.env.*
